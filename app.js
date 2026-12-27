@@ -19,7 +19,7 @@ const WISH_PRESETS = {
     "Happy New Year 2027 ❤️",
     "Chúc em một năm mới thật rực rỡ, vui vẻ và mọi điều tốt đẹp nhất đều đến với em.",
     "Công việc thuận lợi, sức khỏe dồi dào, lúc nào cũng tươi cười thật xinh.",
-    "Aye Ân❤️"
+    "Aye Ân ❤️"
   ]
 };
 
