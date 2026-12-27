@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Happy New Year 2027 ✨</title>
+
+  <!-- Nạp đầy đủ Google Fonts đa ngôn ngữ: Việt/Latin, Hàn, Nhật, Trung giản thể, Thái -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Không gian 3D toàn màn hình -->
+  <canvas id="scene-canvas" aria-label="Không gian 3D chúc mừng năm mới 2027"></canvas>
+
+  <!-- Màn hình chờ mở đầu (chạm để mở không gian 3D & phát nhạc không bị chặn autoplay) -->
+  <div id="intro-overlay" role="button" tabindex="0" aria-label="Chạm để mở lời chúc năm mới">
+    <div class="intro-content">
+      <div class="intro-heart-wrap" aria-hidden="true">
+        <span class="intro-sparkle s1">✦</span>
+        <span class="intro-sparkle s2">✧</span>
+        <span class="intro-sparkle s3">✦</span>
+        <svg class="intro-heart" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M32 55.2C32 55.2 9.5 41.2 9.5 23.4C9.5 15.1 16 8.8 23.7 8.8C27.9 8.8 30.8 11.1 32 13.5C33.2 11.1 36.1 8.8 40.3 8.8C48 8.8 54.5 15.1 54.5 23.4C54.5 41.2 32 55.2 32 55.2Z"
+            fill="url(#heartGrad)"
+          />
+          <defs>
+            <linearGradient id="heartGrad" x1="12" y1="10" x2="52" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#ff66b2" />
+              <stop offset="55%" stop-color="#ff2a4b" />
+              <stop offset="100%" stop-color="#ff4d6d" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <p class="intro-text">Chạm để mở lời chúc năm mới ✨</p>
+      <span class="intro-year">2027</span>
+    </div>
+  </div>
+
+  <!-- Nút bật/tắt nhạc nhỏ, mờ tinh tế ở góc trên bên phải -->
+  <button
+    id="music-btn"
+    class="music-btn hidden"
+    type="button"
+    aria-label="Bật hoặc tắt nhạc nền"
+    title="Bật / Tắt nhạc"
+  >
+    <!-- Icon đang phát nhạc -->
+    <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <!-- Icon đã tắt tiếng -->
+    <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+  </button>
+
+  <!--
+    NHẠC NỀN CỤC BỘ:
+    Chỉ cần đặt file nhạc có tên "music.mp3" vào cùng thư mục với file index.html này.
+  -->
+  <audio id="bg-music" src="./music.mp3" loop preload="auto" playsinline></audio>
+
+  <!-- Import map cho Three.js (CDN jsDelivr tốc độ cao tại Việt Nam) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

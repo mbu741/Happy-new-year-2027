@@ -1,0 +1,255 @@
+/* =========================================================
+   HAPPY NEW YEAR 2027 - MOBILE-FIRST 3D SPACE STYLESHEET
+   ========================================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #000000;
+  color: #ffffff;
+  font-family:
+    'Be Vietnam Pro',
+    'Noto Sans KR',
+    'Noto Sans JP',
+    'Noto Sans SC',
+    'Noto Sans Thai',
+    sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+
+/* Canvas 3D toàn màn hình, khóa hành vi cuộn/zoom mặc định của trình duyệt */
+#scene-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: block;
+  background: #000000;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#scene-canvas.visible {
+  opacity: 1;
+}
+
+/* =========================================================
+   MÀN HÌNH CHỜ MỞ ĐẦU (TAP TO OPEN)
+   ========================================================= */
+
+#intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 48%, rgba(255, 70, 145, 0.12) 0%, rgba(0, 0, 0, 0.96) 55%, #000000 100%);
+  cursor: pointer;
+  padding: 24px;
+  transition: opacity 0.95s ease, transform 0.95s ease, visibility 0.95s ease;
+}
+
+#intro-overlay.fade-out {
+  opacity: 0;
+  transform: scale(1.06);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 22px;
+}
+
+.intro-heart-wrap {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.intro-heart {
+  width: 58px;
+  height: 58px;
+  filter: drop-shadow(0 0 14px rgba(255, 65, 130, 0.78))
+    drop-shadow(0 0 32px rgba(255, 102, 178, 0.45));
+  animation: heartbeat 1.65s ease-in-out infinite;
+}
+
+.intro-sparkle {
+  position: absolute;
+  color: #ffe3f2;
+  font-size: 14px;
+  text-shadow: 0 0 10px #ff99cc, 0 0 18px #80e5ff;
+  animation: twinkle 2.2s ease-in-out infinite;
+}
+
+.intro-sparkle.s1 {
+  top: 2px;
+  right: 4px;
+  font-size: 16px;
+  animation-delay: 0s;
+}
+
+.intro-sparkle.s2 {
+  bottom: 8px;
+  left: 2px;
+  font-size: 13px;
+  animation-delay: 0.7s;
+}
+
+.intro-sparkle.s3 {
+  top: 16px;
+  left: -4px;
+  font-size: 11px;
+  animation-delay: 1.3s;
+}
+
+.intro-text {
+  font-size: clamp(1rem, 4.4vw, 1.25rem);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: #fff2f8;
+  text-shadow:
+    0 0 12px rgba(255, 102, 178, 0.75),
+    0 0 28px rgba(255, 153, 204, 0.45);
+  animation: softGlow 3.2s ease-in-out infinite;
+}
+
+.intro-year {
+  font-size: 0.78rem;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
+  color: rgba(232, 249, 255, 0.55);
+  font-weight: 500;
+}
+
+/* =========================================================
+   NÚT BẬT / TẮT NHẠC TINH TẾ Ở GÓC TRÊN PHẢI
+   ========================================================= */
+
+.music-btn {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  right: calc(env(safe-area-inset-right, 0px) + 14px);
+  z-index: 15;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(15, 15, 20, 0.36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.62;
+  transition: opacity 0.35s ease, transform 0.25s ease, border-color 0.35s ease;
+}
+
+.music-btn:hover,
+.music-btn:active {
+  opacity: 0.95;
+  border-color: rgba(255, 153, 204, 0.45);
+}
+
+.music-btn:active {
+  transform: scale(0.92);
+}
+
+.music-btn.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.music-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.music-btn .icon-sound-off {
+  display: none;
+}
+
+.music-btn.muted .icon-sound-on {
+  display: none;
+}
+
+.music-btn.muted .icon-sound-off {
+  display: block;
+}
+
+/* =========================================================
+   ANIMATIONS
+   ========================================================= */
+
+@keyframes heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  16% {
+    transform: scale(1.16);
+  }
+  30% {
+    transform: scale(0.98);
+  }
+  44% {
+    transform: scale(1.11);
+  }
+  64% {
+    transform: scale(1);
+  }
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(18deg);
+  }
+}
+
+@keyframes softGlow {
+  0%,
+  100% {
+    opacity: 0.86;
+    text-shadow:
+      0 0 10px rgba(255, 102, 178, 0.72),
+      0 0 24px rgba(255, 153, 204, 0.4);
+  }
+  50% {
+    opacity: 1;
+    text-shadow:
+      0 0 12px rgba(128, 229, 255, 0.75),
+      0 0 26px rgba(232, 249, 255, 0.48);
+  }
+}

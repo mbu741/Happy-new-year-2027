@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tạo Thiệp QR - Happy New Year 2027</title>
+
+  <!-- Font chữ viết tay nét mảnh (Sacramento) & Serif tinh tế (Cormorant Garamond) + UI tiếng Việt (Be Vietnam Pro) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Cormorant+Garamond:wght@400;500;600&family=Sacramento&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Thư viện tạo ma trận QR (hỗ trợ Error Correction Level H) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #f4f4f6;
+      color: #18181b;
+      font-family: 'Be Vietnam Pro', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 48px;
+    }
+
+    .page-header {
+      text-align: center;
+      max-width: 520px;
+      margin-bottom: 24px;
+    }
+
+    .page-header h1 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+    }
+
+    .page-header p {
+      font-size: 0.88rem;
+      color: #52525b;
+      line-height: 1.5;
+    }
+
+    .workspace {
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: minmax(280px, 380px) minmax(280px, 440px);
+      gap: 28px;
+      justify-content: center;
+      align-items: start;
+    }
+
+    @media (max-width: 780px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        max-width: 440px;
+      }
+    }
+
+    .panel {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #27272a;
+    }
+
+    .field input[type='url'] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #e4e4e7;
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: #18181b;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field input[type='url']:focus {
+      border-color: #18181b;
+      box-shadow: 0 0 0 3px rgba(24, 24, 27, 0.08);
+    }
+
+    .hint {
+      font-size: 0.76rem;
+      color: #71717a;
+      line-height: 1.45;
+    }
+
+    .style-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .style-btn {
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1.5px solid #e4e4e7;
+      background: #fafafa;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 500;
+      color: #3f3f46;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .style-btn.active {
+      border-color: #18181b;
+      background: #18181b;
+      color: #ffffff;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #fafafa;
+      border: 1px solid #e4e4e7;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .toggle-row input {
+      width: 18px;
+      height: 18px;
+      accent-color: #e11d48;
+      cursor: pointer;
+    }
+
+    .download-btn {
+      width: 100%;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 13px;
+      background: #111111;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .download-btn:hover {
+      background: #27272a;
+    }
+
+    .download-btn:active {
+      transform: scale(0.985);
+    }
+
+    .preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-frame {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    #card-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .scan-badge {
+      font-size: 0.78rem;
+      color: #52525b;
+      background: #ffffff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid #e4e4e7;
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <h1>Tạo Ảnh Thiệp QR — Happy New Year 2027</h1>
+    <p>Dán đường dẫn web sau khi deploy để tạo thiệp nền trắng tối giản, quét nhạy trên Camera iPhone, Android và Zalo.</p>
+  </header>
+
+  <main class="workspace">
+    <!-- Bảng điều khiển -->
+    <section class="panel">
+      <div class="field">
+        <label for="url-input">Đường dẫn (URL) trang chúc mừng năm mới</label>
+        <input
+          id="url-input"
+          type="url"
+          placeholder="https://ten-cua-ban.vercel.app"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <p class="hint">
+          Mẹo: Sau khi deploy lên Vercel hoặc GitHub Pages, dán link HTTPS vào ô trên rồi bấm tải ảnh PNG gửi qua Zalo/Messenger.
+        </p>
+      </div>
+
+      <div class="field">
+        <label>Kiểu họa tiết mã QR (Mức sửa lỗi H)</label>
+        <div class="style-options">
+          <button type="button" class="style-btn active" data-style="rounded">Bo góc mềm</button>
+          <button type="button" class="style-btn" data-style="star">Ngôi sao nhẹ</button>
+        </div>
+      </div>
+
+      <label class="toggle-row" for="heart-toggle">
+        <span>Hiện icon trái tim nhỏ ở giữa mã QR</span>
+        <input id="heart-toggle" type="checkbox" checked />
+      </label>
+
+      <button id="download-btn" class="download-btn" type="button">
+        <span>Tải ảnh thiệp PNG (Độ nét cao)</span>
+      </button>
+    </section>
+
+    <!-- Xem trước thiệp (pixel giống 100% file PNG xuất ra) -->
+    <section class="preview-wrap">
+      <div class="card-frame">
+        <canvas id="card-canvas" width="1200" height="1620"></canvas>
+      </div>
+      <div class="scan-badge">Error Correction Level H • 1200 × 1620 px PNG</div>
+    </section>
+  </main>
+
+  <script>
+    /* =====================================================================
+       CHỖ ĐỔI LINK QR MẶC ĐỊNH:
+       Sau khi deploy xong, bạn có thể thay đường dẫn mặc định ngay tại đây
+       hoặc dán trực tiếp vào ô nhập URL trên giao diện.
+       ===================================================================== */
+    const DEFAULT_QR_URL = 'https://happy-new-year-2027.vercel.app';
+
+    const CARD_WIDTH = 1200;
+    const CARD_HEIGHT = 1620;
+
+    const urlInput = document.getElementById('url-input');
+    const heartToggle = document.getElementById('heart-toggle');
+    const downloadBtn = document.getElementById('download-btn');
+    const styleButtons = document.querySelectorAll('.style-btn');
+    const cardCanvas = document.getElementById('card-canvas');
+    const ctx = cardCanvas.getContext('2d');
+
+    let qrDotStyle = 'rounded'; // 'rounded' | 'star'
+    urlInput.value = DEFAULT_QR_URL;
+
+    // Vẽ hình chữ nhật bo góc chuẩn
+    function drawRoundedRect(context, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.arcTo(x + w, y, x + w, y + h, radius);
+      context.arcTo(x + w, y + h, x, y + h, radius);
+      context.arcTo(x, y + h, x, y, radius);
+      context.arcTo(x, y, x + w, y, radius);
+      context.closePath();
+      context.fill();
+    }
+
+    // Vẽ chấm ngôi sao 4 cánh bo mềm vừa phải (vẫn giữ diện tích đen đủ lớn để quét nhạy)
+    function drawSoftStarDot(context, cx, cy, size) {
+      const outer = size * 0.54;
+      const inner = size * 0.34;
+      context.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const angle = (i * Math.PI) / 4;
+        const r = i % 2 === 0 ? outer : inner;
+        const px = cx + Math.cos(angle) * r;
+        const py = cy + Math.sin(angle) * r;
+        if (i === 0) context.moveTo(px, py);
+        else context.lineTo(px, py);
+      }
+      context.closePath();
+      context.fill();
+    }
+
+    // Vẽ 3 ô định vị góc (Finder Pattern) bo tròn mềm mại giúp camera nhận diện cực nhanh
+    function drawFinderPattern(context, startX, startY, cell) {
+      const outerSize = cell * 7;
+      const midSize = cell * 5;
+      const innerSize = cell * 3;
+
+      // Khung đen ngoài cùng
+      context.fillStyle = '#141414';
+      drawRoundedRect(context, startX, startY, outerSize, outerSize, cell * 1.75);
+
+      // Lõi trắng giữa
+      context.fillStyle = '#ffffff';
+      drawRoundedRect(context, startX + cell, startY + cell, midSize, midSize, cell * 1.15);
+
+      // Tâm đen trong cùng
+      context.fillStyle = '#141414';
+      drawRoundedRect(context, startX + cell * 2, startY + cell * 2, innerSize, innerSize, cell * 0.85);
+    }
+
+    // Kiểm tra xem ô (row, col) có thuộc 3 ô định vị góc 7x7 hay không
+    function isInsideFinder(row, col, count) {
+      const inTopLeft = row < 7 && col < 7;
+      const inTopRight = row < 7 && col >= count - 7;
+      const inBottomLeft = row >= count - 7 && col < 7;
+      return inTopLeft || inTopRight || inBottomLeft;
+    }
+
+    // Vẽ trái tim nhỏ ở chính giữa mã QR (kích thước an toàn < 15% diện tích cho Level H)
+    function drawCenterHeart(context, cx, cy, badgeRadius) {
+      // Nền đệm trắng tròn sạch sẽ xung quanh trái tim
+      context.save();
+      context.fillStyle = '#ffffff';
+      context.beginPath();
+      context.arc(cx, cy, badgeRadius, 0, Math.PI * 2);
+      context.fill();
+
+      // Vẽ hình trái tim đỏ tinh tế
+      const s = badgeRadius * 0.0155;
+      context.translate(cx, cy + badgeRadius * 0.08);
+      context.scale(s, s);
+      context.fillStyle = '#e11d48';
+
+      context.beginPath();
+      context.moveTo(0, 26);
+      context.bezierCurveTo(-40, 2, -46, -24, -22, -32);
+      context.bezierCurveTo(-8, -36, 0, -24, 0, -16);
+      context.bezierCurveTo(0, -24, 8, -36, 22, -32);
+      context.bezierCurveTo(46, -24, 40, 2, 0, 26);
+      context.closePath();
+      context.fill();
+      context.restore();
+    }
+
+    // Vẽ chữ có giãn cách ký tự (letter-spacing) trên Canvas
+    function drawTrackedText(context, text, centerX, y, letterSpacing) {
+      const chars = Array.from(text);
+      let totalWidth = 0;
+      for (let i = 0; i < chars.length; i++) {
+        totalWidth += context.measureText(chars[i]).width;
+        if (i < chars.length - 1) totalWidth += letterSpacing;
+      }
+
+      let currentX = centerX - totalWidth / 2;
+      context.textAlign = 'left';
+      for (let i = 0; i < chars.length; i++) {
+        context.fillText(chars[i], currentX, y);
+        currentX += context.measureText(chars[i]).width + letterSpacing;
+      }
+    }
+
+    function renderCard() {
+      const rawUrl = urlInput.value.trim() || DEFAULT_QR_URL;
+      const showHeart = heartToggle.checked;
+
+      // 1. Nền trắng tối giản tuyệt đối
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
+
+      // 2. Tạo ma trận QR với Error Correction Level H (khôi phục tới 30% dữ liệu)
+      const qr = qrcode(0, 'H');
+      qr.addData(rawUrl);
+      qr.make();
+
+      const moduleCount = qr.getModuleCount();
+      const qrDrawSize = 700; // Kích thước vùng mã QR lớn, rõ nét
+      const qrX = (CARD_WIDTH - qrDrawSize) / 2;
+      const qrY = 230; // Chừa khoảng trắng (quiet zone) rộng rãi phía trên & hai bên
+      const cellSize = qrDrawSize / moduleCount;
+
+      const centerX = qrX + qrDrawSize / 2;
+      const centerY = qrY + qrDrawSize / 2;
+      const heartClearRadius = showHeart ? qrDrawSize * 0.105 : 0;
+
+      // Vẽ các chấm dữ liệu QR
+      ctx.fillStyle = '#141414';
+      for (let row = 0; row < moduleCount; row++) {
+        for (let col = 0; col < moduleCount; col++) {
+          if (!qr.isDark(row, col)) continue;
+          if (isInsideFinder(row, col, moduleCount)) continue;
+
+          const x = qrX + col * cellSize;
+          const y = qrY + row * cellSize;
+          const dotCx = x + cellSize / 2;
+          const dotCy = y + cellSize / 2;
+
+          // Tránh đè lên vùng trái tim trung tâm nếu bật icon
+          if (showHeart && Math.hypot(dotCx - centerX, dotCy - centerY) < heartClearRadius + cellSize * 0.35) {
+            continue;
+          }
+
+          if (qrDotStyle === 'star') {
+            drawSoftStarDot(ctx, dotCx, dotCy, cellSize * 0.94);
+          } else {
+            const inset = cellSize * 0.08;
+            drawRoundedRect(
+              ctx,
+              x + inset,
+              y + inset,
+              cellSize - inset * 2,
+              cellSize - inset * 2,
+              cellSize * 0.34
+            );
+          }
+        }
+      }
+
+      // Vẽ 3 ô định vị góc bo mềm
+      drawFinderPattern(ctx, qrX, qrY, cellSize);
+      drawFinderPattern(ctx, qrX + (moduleCount - 7) * cellSize, qrY, cellSize);
+      drawFinderPattern(ctx, qrX, qrY + (moduleCount - 7) * cellSize, cellSize);
+
+      // Vẽ icon trái tim nhỏ ở chính giữa (nếu bật)
+      if (showHeart) {
+        drawCenterHeart(ctx, centerX, centerY, heartClearRadius);
+      }
+
+      // 3. Chữ viết tay nét mảnh: "Happy New Year 2027"
+      ctx.save();
+      ctx.fillStyle = '#1a1a1a';
+      ctx.font = "400 116px 'Sacramento', cursive";
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Happy New Year 2027', CARD_WIDTH / 2, 1135);
+      ctx.restore();
+
+      // 4. Dòng chữ nhỏ kiểu serif ở dưới
+      ctx.save();
+      ctx.fillStyle = '#525252';
+      ctx.font = "500 24px 'Cormorant Garamond', Georgia, serif";
+      ctx.textBaseline = 'middle';
+      drawTrackedText(ctx, 'WARMEST NEW YEAR WISHES FOR HEALTH,', CARD_WIDTH / 2, 1295, 4.2);
+      drawTrackedText(ctx, 'PROSPERITY, AND CONTINUED SUCCESS.', CARD_WIDTH / 2, 1345, 4.2);
+      ctx.restore();
+    }
+
+    // Sự kiện thay đổi URL / kiểu QR / bật tắt trái tim
+    urlInput.addEventListener('input', renderCard);
+    heartToggle.addEventListener('change', renderCard);
+
+    styleButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        styleButtons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        qrDotStyle = btn.dataset.style;
+        renderCard();
+      });
+    });
+
+    // Tải ảnh PNG độ nét cao
+    downloadBtn.addEventListener('click', () => {
+      renderCard();
+      const link = document.createElement('a');
+      link.download = 'happy-new-year-2027-qr-card.png';
+      link.href = cardCanvas.toDataURL('image/png', 1.0);
+      link.click();
+    });
+
+    // Chờ nạp xong Google Fonts rồi mới vẽ lần đầu để chữ viết tay & serif chuẩn đẹp
+    async function initCard() {
+      if (document.fonts) {
+        try {
+          await Promise.allSettled([
+            document.fonts.load("400 116px 'Sacramento'"),
+            document.fonts.load("500 24px 'Cormorant Garamond'")
+          ]);
+          await document.fonts.ready;
+        } catch {
+          // Bỏ qua nếu trình duyệt không hỗ trợ
+        }
+      }
+      renderCard();
+    }
+
+    initCard();
+  </script>
+</body>
+</html>
