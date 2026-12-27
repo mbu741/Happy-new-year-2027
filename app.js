@@ -1,19 +1,30 @@
 import * as THREE from 'three';
 
 /* =========================================================================
-   1. DANH SÁCH LỜI CHÚC NĂM MỚI 2027 (BẠN CÓ THỂ SỬA TRỰC TIẾP TẠI ĐÂY)
-   - 4 dòng đầu tiên là lời chúc chính: hiển thị lớn, sáng và nổi bật nhất.
-   - Các dòng tiếp theo là lời chúc đa ngôn ngữ: hiển thị nhỏ hơn (~60-70%)
-     và dịu sáng hơn ở các lớp chiều sâu xung quanh.
+   1. BỘ LỜI CHÚC THEO NHÓM (BẠN CÓ THỂ SỬA TRỰC TIẾP TẠI ĐÂY)
+   - Hỗ trợ tham số URL:
+     ?group=vo hoặc ?group=3b (mặc định là vo)
+     &to=TênNgườiNhận (hiện ở màn hình chờ & chèn vào không gian 3D)
+     &msg=Dòng 1|Dòng 2|Dòng 3 (ưu tiên hiển thị nếu có)
    ========================================================================= */
-const newYearWishes = [
-  // Lời chúc chính (hiển thị lớn, nổi bật nhất)
-  "HAPPY NEW YEAR 2027",
-  "Chúc em một năm 2027 thật rực rỡ.",
-  "Công việc thuận lợi, tiền bạc rủng rỉnh.",
-  "Anh luôn ở bên và thương em thật nhiều!",
+const WISH_PRESETS = {
+  vo: [
+    "Happy New Year 2027 ❤️",
+    "Chúc vợ yêu một năm mới thật bình an, khỏe mạnh và luôn rạng rỡ.",
+    "Vạn sự hanh thông.",
+    "Tiền bạc rủng rỉnh.",
+    "Love you ❤️❤️❤️"
+  ],
+  '3b': [
+    "Happy New Year 2027 ❤️",
+    "Chúc em một năm mới thật rực rỡ, vui vẻ và mọi điều tốt đẹp nhất đều đến với em.",
+    "Công việc thuận lợi, sức khỏe dồi dào, lúc nào cũng tươi cười thật xinh.",
+    "Aye Ân❤️"
+  ]
+};
 
-  // Đa ngôn ngữ đúng ngữ cảnh & cú pháp (hiển thị nhỏ hơn ~60-70% ở các lớp nền)
+// Các câu chúc đa ngôn ngữ hiển thị nhỏ (~60-70%) ở các lớp nền chiều sâu
+const MULTILINGUAL_WISHES = [
   "Happy New Year 2027!",
   "2027년 새해 복 많이 받아!",
   "あけましておめでとう！2027年もよろしくね",
@@ -27,14 +38,55 @@ const newYearWishes = [
   "Selamat Tahun Baru 2027!"
 ];
 
-// Số lượng câu lời chúc chính tính từ đầu mảng newYearWishes
-const PRIMARY_WISH_COUNT = 4;
-
 // Đường dẫn file nhạc nền (đặt file music.mp3 cùng thư mục với index.html)
 const MUSIC_FILE = './music.mp3';
 
 /* =========================================================================
-   2. CẤU HÌNH MÀU SẮC NEON & HIỆU ỨNG CHIỀU SÂU (DEPTH OF FIELD)
+   2. ĐỌC THAM SỐ URL (group, to, msg) & TỔNG HỢP DANH SÁCH LỜI CHÚC
+   ========================================================================= */
+function resolveWishesFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const rawGroup = (params.get('group') || 'vo').trim().toLowerCase();
+  const groupKey = Object.prototype.hasOwnProperty.call(WISH_PRESETS, rawGroup) ? rawGroup : 'vo';
+
+  const recipientName = (params.get('to') || '').trim();
+  const rawMsg = (params.get('msg') || '').trim();
+
+  let primaryWishes;
+  if (rawMsg) {
+    const customLines = rawMsg
+      .split('|')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    primaryWishes = customLines.length > 0 ? customLines : [...WISH_PRESETS[groupKey]];
+  } else {
+    primaryWishes = [...WISH_PRESETS[groupKey]];
+  }
+
+  // Nếu có tên người nhận, chèn dòng "Gửi tặng [to] ✨" vào nhóm lời chúc chính trong 3D
+  if (recipientName) {
+    const recipientLine = `Gửi tặng ${recipientName} ✨`;
+    const alreadyExists = primaryWishes.some(
+      (line) => line.toLowerCase() === recipientLine.toLowerCase()
+    );
+    if (!alreadyExists) {
+      primaryWishes.unshift(recipientLine);
+    }
+  }
+
+  return {
+    groupKey,
+    recipientName,
+    primaryWishes,
+    allWishes: [...primaryWishes, ...MULTILINGUAL_WISHES]
+  };
+}
+
+const { recipientName, primaryWishes, allWishes: newYearWishes } = resolveWishesFromUrl();
+const PRIMARY_WISH_COUNT = primaryWishes.length;
+
+/* =========================================================================
+   3. CẤU HÌNH MÀU SẮC NEON & HIỆU ỨNG CHIỀU SÂU (DEPTH OF FIELD)
    ========================================================================= */
 const COLOR_STAGE_1_GLOW = new THREE.Color('#ff66b2'); // Giai đoạn 1: Hồng/Magenta đậm
 const COLOR_STAGE_1_CORE = new THREE.Color('#ff99cc'); // Giai đoạn 1: Hồng sáng
@@ -44,15 +96,22 @@ const COLOR_STAGE_2_CORE = new THREE.Color('#e8f9ff'); // Giai đoạn 2: Trắn
 const COLOR_CYCLE_DURATION = 11.0; // Chu kỳ chuyển màu mượt (giây)
 
 const FONT_STACK =
-  "'Be Vietnam Pro', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans Thai', sans-serif";
+  "'Be Vietnam Pro', 'Noto Sans KR', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans Thai', 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
 
 /* =========================================================================
-   3. KHỞI TẠO DOM & NHẠC NỀN
+   4. KHỞI TẠO DOM, TÊN NGƯỜI NHẬN Ở MÀN HÌNH CHỜ & NHẠC NỀN
    ========================================================================= */
 const canvas = document.getElementById('scene-canvas');
 const introOverlay = document.getElementById('intro-overlay');
+const introRecipient = document.getElementById('intro-recipient');
 const musicBtn = document.getElementById('music-btn');
 const bgMusic = document.getElementById('bg-music');
+
+if (recipientName && introRecipient) {
+  introRecipient.textContent = `Gửi tặng ${recipientName} ✨`;
+  introRecipient.classList.remove('hidden');
+  document.title = `Gửi tặng ${recipientName} - Happy New Year 2027 ✨`;
+}
 
 if (bgMusic && bgMusic.getAttribute('src') !== MUSIC_FILE) {
   bgMusic.src = MUSIC_FILE;
@@ -109,7 +168,7 @@ musicBtn.addEventListener('click', (event) => {
 });
 
 /* =========================================================================
-   4. ĐẢM BẢO NẠP ĐỦ FONT ĐA NGÔN NGỮ TRƯỚC KHI VẼ CHỮ LÊN TEXTURE
+   5. ĐẢM BẢO NẠP ĐỦ FONT ĐA NGÔN NGỮ TRƯỚC KHI VẼ CHỮ LÊN TEXTURE
    ========================================================================= */
 async function ensureMultilingualFontsLoaded() {
   if (!document.fonts) return;
@@ -131,27 +190,58 @@ async function ensureMultilingualFontsLoaded() {
 }
 
 /* =========================================================================
-   5. TẠO TEXTURE CHỮ SẮC NÉT & TRÁI TIM ĐỎ
+   6. TẠO TEXTURE CHỮ SẮC NÉT (HỖ TRỢ TỰ XUỐNG DÒNG CHO CÂU DÀI) & TRÁI TIM ĐỎ
    ========================================================================= */
+function wrapCanvasText(ctx, text, maxLineWidth) {
+  if (ctx.measureText(text).width <= maxLineWidth) {
+    return [text];
+  }
+
+  const words = text.split(/\s+/);
+  if (words.length <= 1) return [text];
+
+  const lines = [];
+  let current = words[0];
+
+  for (let i = 1; i < words.length; i++) {
+    const candidate = `${current} ${words[i]}`;
+    if (ctx.measureText(candidate).width <= maxLineWidth) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
+  }
+  lines.push(current);
+  return lines;
+}
+
 function createWishTexture(text, isPrimary) {
   const offCanvas = document.createElement('canvas');
   const ctx = offCanvas.getContext('2d');
 
-  const isHeroTitle = text === 'HAPPY NEW YEAR 2027';
-  const fontSize = isHeroTitle ? 76 : isPrimary ? 58 : 42;
+  const isHeroTitle = /happy new year 2027/i.test(text) && isPrimary;
+  const fontSize = isHeroTitle ? 74 : isPrimary ? 54 : 40;
   const fontWeight = isHeroTitle ? 700 : isPrimary ? 600 : 500;
   const fontString = `${fontWeight} ${fontSize}px ${FONT_STACK}`;
 
   ctx.font = fontString;
-  const metrics = ctx.measureText(text);
-  const textWidth = Math.ceil(metrics.width);
 
-  // Chừa viền đệm rộng để hiệu ứng neon glow và bokeh blur không bị cắt mép
-  const padX = isPrimary ? 96 : 74;
-  const padY = isPrimary ? 76 : 62;
+  // Tự động chia dòng gọn gàng nếu câu chúc chính dài để hiển thị đẹp trên màn hình điện thoại
+  const maxLineWidth = isPrimary ? 1020 : 1400;
+  const lines = isPrimary ? wrapCanvasText(ctx, text, maxLineWidth) : [text];
 
-  offCanvas.width = Math.min(2048, textWidth + padX * 2);
-  offCanvas.height = Math.ceil(fontSize * 1.45) + padY * 2;
+  let widest = 0;
+  for (const line of lines) {
+    widest = Math.max(widest, Math.ceil(ctx.measureText(line).width));
+  }
+
+  const lineHeight = Math.ceil(fontSize * 1.38);
+  const padX = isPrimary ? 92 : 70;
+  const padY = isPrimary ? 74 : 58;
+
+  offCanvas.width = Math.min(2048, widest + padX * 2);
+  offCanvas.height = lineHeight * lines.length + padY * 2;
 
   ctx.clearRect(0, 0, offCanvas.width, offCanvas.height);
   ctx.font = fontString;
@@ -159,14 +249,16 @@ function createWishTexture(text, isPrimary) {
   ctx.textBaseline = 'middle';
 
   const cx = offCanvas.width / 2;
-  const cy = offCanvas.height / 2;
+  const startY = padY + lineHeight / 2;
 
   // Lớp hào quang mềm ban đầu (sẽ được shader nhuộm màu neon động)
   ctx.save();
   ctx.shadowColor = 'rgba(255, 255, 255, 0.92)';
   ctx.shadowBlur = isPrimary ? 24 : 16;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.fillText(text, cx, cy);
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, cx, startY + idx * lineHeight);
+  });
   ctx.restore();
 
   // Lớp chữ lõi trắng tinh sắc nét
@@ -174,7 +266,9 @@ function createWishTexture(text, isPrimary) {
   ctx.shadowColor = 'rgba(255, 255, 255, 0.65)';
   ctx.shadowBlur = isPrimary ? 8 : 5;
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(text, cx, cy);
+  lines.forEach((line, idx) => {
+    ctx.fillText(line, cx, startY + idx * lineHeight);
+  });
   ctx.restore();
 
   const texture = new THREE.CanvasTexture(offCanvas);
@@ -186,6 +280,7 @@ function createWishTexture(text, isPrimary) {
   return {
     texture,
     aspect: offCanvas.width / offCanvas.height,
+    lineCount: lines.length,
     isHeroTitle
   };
 }
@@ -231,11 +326,9 @@ function createHeartTexture() {
 }
 
 /* =========================================================================
-   6. GLSL SHADERS CHO DEPTH OF FIELD (BOKEH ĐỘNG) & NEON CHUYỂN MÀU
+   7. GLSL SHADERS CHO DEPTH OF FIELD (BOKEH ĐỘNG) & NEON CHUYỂN MÀU
    ========================================================================= */
 
-// Shader cho chữ 3D: tự xoay hướng về camera (billboard), blur bokeh theo khoảng cách
-// lấy nét và chuyển màu neon mượt giữa hồng/magenta <-> trắng/cyan
 const wishVertexShader = /* glsl */ `
   uniform float uFocusDistance;
   uniform float uDofRange;
@@ -248,20 +341,16 @@ const wishVertexShader = /* glsl */ `
   void main() {
     vUv = uv;
 
-    // Tính vị trí tâm đối tượng trong hệ tọa độ camera
     vec4 mvCenter = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
     float viewDist = -mvCenter.z;
 
-    // Độ lệch so với mặt phẳng lấy nét (0 = siêu nét, 1 = mờ bokeh)
     float distFromFocus = abs(viewDist - uFocusDistance);
     vBlur = clamp((distFromFocus - 2.6) / uDofRange, 0.0, 1.0) * uMaxBlur;
 
-    // Mờ dần mượt mà khi quá gần ống kính hoặc quá xa nền
     float nearFade = smoothstep(2.2, 6.2, viewDist);
     float farFade = 1.0 - smoothstep(32.0, 56.0, viewDist);
     vDepthAlpha = nearFade * farFade;
 
-    // Billboard: luôn hướng mặt chữ về phía camera, giữ nguyên scale X/Y của mesh
     vec3 scale = vec3(
       length(modelMatrix[0].xyz),
       length(modelMatrix[1].xyz),
@@ -285,7 +374,6 @@ const wishFragmentShader = /* glsl */ `
   varying float vDepthAlpha;
 
   void main() {
-    // Lấy mẫu bokeh tròn 9 điểm tối ưu 60fps trên GPU di động
     vec2 radius = uTexelSize * (vBlur * 15.0);
 
     vec4 center = texture2D(uMap, vUv);
@@ -307,12 +395,10 @@ const wishFragmentShader = /* glsl */ `
     float alpha = sum.a;
     if (alpha < 0.008) discard;
 
-    // Phần lõi chữ sáng trắng/pastel, phần hào quang ngoài mang màu neon rực
     float coreMask = smoothstep(0.42, 0.92, alpha);
     vec3 neonMixed = mix(uGlowColor, uCoreColor, coreMask * 0.72);
     vec3 finalColor = mix(neonMixed, vec3(1.0), coreMask * 0.45) * uBrightness;
 
-    // Khi mờ bokeh ở xa/gần, giảm nhẹ độ chói để không gây rối mắt
     float bokehSoftness = mix(1.0, 0.68, vBlur);
     float finalAlpha = alpha * uOpacity * vDepthAlpha * bokehSoftness;
 
@@ -320,7 +406,6 @@ const wishFragmentShader = /* glsl */ `
   }
 `;
 
-// Shader cho trái tim đỏ 3D có hiệu ứng mờ bokeh theo chiều sâu
 const heartVertexShader = /* glsl */ `
   uniform float uFocusDistance;
   uniform float uDofRange;
@@ -344,7 +429,6 @@ const heartVertexShader = /* glsl */ `
     float farFade = 1.0 - smoothstep(32.0, 56.0, viewDist);
     vDepthAlpha = nearFade * farFade;
 
-    // Nhịp thở nhẹ + nghiêng dịu cho trái tim
     float pulse = 1.0 + 0.06 * sin(uTime * 2.1 + aPhase);
     float angle = sin(uTime * 0.9 + aPhase) * 0.16;
     float c = cos(angle);
@@ -399,7 +483,6 @@ const heartFragmentShader = /* glsl */ `
   }
 `;
 
-// Shader cho ngôi sao 4 cánh lấp lánh (sparkle) & bụi sáng đồng bộ màu neon
 const sparkleVertexShader = /* glsl */ `
   uniform float uTime;
   uniform float uPixelRatio;
@@ -407,7 +490,7 @@ const sparkleVertexShader = /* glsl */ `
   attribute float aSize;
   attribute float aPhase;
   attribute float aSpeed;
-  attribute float aKind; // 0.0 = bụi sáng tròn, 1.0 = sao 4 cánh
+  attribute float aKind;
 
   varying float vTwinkle;
   varying float vKind;
@@ -415,7 +498,6 @@ const sparkleVertexShader = /* glsl */ `
 
   void main() {
     vec3 pos = position;
-    // Bụi sao trôi nhẹ lên trên và lắc lư rất êm
     pos.y += sin(uTime * 0.35 + aPhase) * 0.45;
     pos.x += cos(uTime * 0.28 + aPhase * 1.3) * 0.35;
 
@@ -448,7 +530,6 @@ const sparkleFragmentShader = /* glsl */ `
     float intensity = 0.0;
 
     if (vKind > 0.5) {
-      // Ngôi sao 4 cánh sắc nét + hào quang mềm ở tâm
       float ax = abs(p.x);
       float ay = abs(p.y);
       float spikeH = exp(-ay * 9.5) * exp(-ax * 2.6);
@@ -456,7 +537,6 @@ const sparkleFragmentShader = /* glsl */ `
       float core = exp(-d * 4.5);
       intensity = clamp((spikeH + spikeV) * 0.85 + core * 0.95, 0.0, 1.0);
     } else {
-      // Hạt bụi sáng bokeh mềm
       intensity = pow(1.0 - d, 2.4);
     }
 
@@ -471,7 +551,7 @@ const sparkleFragmentShader = /* glsl */ `
 `;
 
 /* =========================================================================
-   7. DỰNG CẢNH 3D & VÒNG LẶP 60FPS
+   8. DỰNG CẢNH 3D & VÒNG LẶP 60FPS
    ========================================================================= */
 async function init3DScene() {
   await ensureMultilingualFontsLoaded();
@@ -497,11 +577,9 @@ async function init3DScene() {
     120
   );
 
-  // Nhóm tổng chứa toàn bộ chữ & hạt
   const universeGroup = new THREE.Group();
   scene.add(universeGroup);
 
-  // Uniforms dùng chung để đồng bộ màu neon & tiêu cự Depth of Field
   const sharedUniforms = {
     uTime: { value: 0 },
     uGlowColor: { value: COLOR_STAGE_1_GLOW.clone() },
@@ -514,41 +592,36 @@ async function init3DScene() {
   /* -----------------------------------------------------------------------
      A. TẠO CÁC LỚP CHỮ BAY LƠ LỬNG 3D (PHÂN CẤP CHÍNH / ĐA NGÔN NGỮ)
      ----------------------------------------------------------------------- */
-  const wishMaterials = [];
   const floatingWishes = [];
 
-  // Tạo sẵn texture cho từng câu để tái sử dụng, cực nhẹ bộ nhớ trên điện thoại
   const wishTextures = newYearWishes.map((text, idx) =>
     createWishTexture(text, idx < PRIMARY_WISH_COUNT)
   );
 
   const planeGeom = new THREE.PlaneGeometry(1, 1);
 
-  // Sắp xếp vị trí có chủ đích cho nhóm lời chúc chính ở vùng trung tâm/lấy nét
-  // và lặp lại 2 vòng chiều sâu để xoay góc nào cũng thấy lời chúc đẹp
-  const totalInstances = isMobile ? 38 : 48;
+  const primaryCopies = PRIMARY_WISH_COUNT * 3;
+  const totalInstances = Math.max(isMobile ? 38 : 48, primaryCopies + 22);
 
   for (let i = 0; i < totalInstances; i++) {
     let wishIndex;
-    if (i < PRIMARY_WISH_COUNT * 3) {
-      // 12 bản thể ưu tiên cho 4 lời chúc chính (mỗi câu 3 vị trí ở các góc khác nhau)
+    if (i < primaryCopies) {
       wishIndex = i % PRIMARY_WISH_COUNT;
     } else {
-      // Các câu đa ngôn ngữ phân bố ở lớp nền xung quanh
       const multiCount = newYearWishes.length - PRIMARY_WISH_COUNT;
-      wishIndex = PRIMARY_WISH_COUNT + ((i - PRIMARY_WISH_COUNT * 3) % multiCount);
+      wishIndex = PRIMARY_WISH_COUNT + ((i - primaryCopies) % multiCount);
     }
 
     const isPrimary = wishIndex < PRIMARY_WISH_COUNT;
-    const { texture, aspect, isHeroTitle } = wishTextures[wishIndex];
+    const { texture, aspect, lineCount, isHeroTitle } = wishTextures[wishIndex];
 
-    // Kích thước phân cấp: câu đa ngôn ngữ nhỏ hơn ~60-70% so với câu chính
-    const baseHeight = isHeroTitle
-      ? isMobile ? 1.55 : 1.75
+    const singleLineHeight = isHeroTitle
+      ? isMobile ? 1.52 : 1.72
       : isPrimary
-        ? isMobile ? 1.2 : 1.35
+        ? isMobile ? 1.15 : 1.3
         : isMobile ? 0.68 : 0.78;
 
+    const baseHeight = singleLineHeight * (lineCount > 1 ? 1 + (lineCount - 1) * 0.56 : 1);
     const width = baseHeight * aspect;
 
     const material = new THREE.ShaderMaterial({
@@ -572,25 +645,23 @@ async function init3DScene() {
       blending: THREE.AdditiveBlending
     });
 
-    wishMaterials.push(material);
-
     const mesh = new THREE.Mesh(planeGeom, material);
     mesh.scale.set(width, baseHeight, 1);
 
-    // Phân bố không gian 3D nhiều lớp X, Y, Z theo cấu trúc cầu/xoắn ốc thoáng mắt
     let x, y, z;
     if (i < PRIMARY_WISH_COUNT) {
-      // 4 lời chúc chính đầu tiên hiện ngay vùng trung tâm lấy nét khi vừa mở
-      const yOffsets = [2.6, 0.75, -1.05, -2.85];
-      x = (i % 2 === 0 ? -1 : 1) * (0.4 + Math.random() * 0.9);
-      y = yOffsets[i];
-      z = (Math.random() - 0.5) * 3.6;
+      // Căn đều cụm lời chúc chính ở giữa không gian lấy nét khi vừa mở
+      const span = Math.min(8.2, PRIMARY_WISH_COUNT * 1.55);
+      const step = PRIMARY_WISH_COUNT > 1 ? span / (PRIMARY_WISH_COUNT - 1) : 0;
+      x = (i % 2 === 0 ? -1 : 1) * (0.25 + Math.random() * 0.65);
+      y = span / 2 - i * step;
+      z = (Math.random() - 0.5) * 3.4;
     } else if (isPrimary) {
-      const angle = (i * 2.39996) + 0.5;
-      const radius = 5.5 + Math.random() * 9.5;
+      const angle = i * 2.39996 + 0.5;
+      const radius = 5.8 + Math.random() * 9.5;
       x = Math.cos(angle) * radius;
       z = Math.sin(angle) * radius;
-      y = (Math.random() - 0.5) * 14.0;
+      y = (Math.random() - 0.5) * 14.5;
     } else {
       const angle = i * 2.39996;
       const radius = 6.5 + Math.random() * 16.5;
@@ -743,7 +814,6 @@ async function init3DScene() {
   let initialPinchDist = null;
   let initialPinchZoom = orbitState.targetDistance;
 
-  // Chuột (Desktop)
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'touch') return;
     isDragging = true;
@@ -786,7 +856,6 @@ async function init3DScene() {
     { passive: false }
   );
 
-  // Cảm ứng (Mobile: 1 ngón xoay, 2 ngón chụm zoom)
   canvas.addEventListener(
     'touchstart',
     (e) => {
@@ -844,7 +913,6 @@ async function init3DScene() {
     if (e.touches.length === 0) isDragging = false;
   });
 
-  // Responsive khi xoay ngang/dọc điện thoại
   window.addEventListener('resize', () => {
     const w = window.innerWidth;
     const h = window.innerHeight;
@@ -868,12 +936,10 @@ async function init3DScene() {
     const elapsed = clock.getElapsedTime();
     sharedUniforms.uTime.value = elapsed;
 
-    // 1. Chuyển màu neon mượt theo chu kỳ: Hồng/Magenta <-> Trắng/Xanh băng Cyan
     const cycleMix = 0.5 - 0.5 * Math.cos((elapsed / COLOR_CYCLE_DURATION) * Math.PI * 2.0);
     sharedUniforms.uGlowColor.value.lerpColors(COLOR_STAGE_1_GLOW, COLOR_STAGE_2_GLOW, cycleMix);
     sharedUniforms.uCoreColor.value.lerpColors(COLOR_STAGE_1_CORE, COLOR_STAGE_2_CORE, cycleMix);
 
-    // 2. Camera tự động trôi và xoay quỹ đạo chậm khi người dùng không kéo
     const idleSeconds = (performance.now() - lastInteractionTime) / 1000;
     if (!isDragging && idleSeconds > 0.35) {
       orbitState.targetYaw += delta * 0.11;
@@ -881,13 +947,11 @@ async function init3DScene() {
       orbitState.targetPitch += (gentlePitch - orbitState.targetPitch) * delta * 0.35;
     }
 
-    // Damping siêu mượt cho góc xoay và zoom
     const damp = 1.0 - Math.exp(-5.5 * delta);
     orbitState.yaw += (orbitState.targetYaw - orbitState.yaw) * damp;
     orbitState.pitch += (orbitState.targetPitch - orbitState.pitch) * damp;
     orbitState.distance += (orbitState.targetDistance - orbitState.distance) * damp;
 
-    // Đồng bộ mặt phẳng lấy nét Depth of Field theo khoảng cách camera hiện tại
     sharedUniforms.uFocusDistance.value = orbitState.distance;
 
     const driftX = Math.sin(elapsed * 0.25) * 0.65;
@@ -900,7 +964,6 @@ async function init3DScene() {
       Math.cos(orbitState.yaw) * Math.cos(orbitState.pitch) * orbitState.distance;
     camera.lookAt(0, 0, 0);
 
-    // 3. Chữ bay lơ lửng êm dịu
     for (let i = 0; i < floatingWishes.length; i++) {
       const item = floatingWishes[i];
       item.mesh.position.y =
@@ -909,7 +972,6 @@ async function init3DScene() {
         item.baseX + Math.cos(elapsed * item.driftSpeedX + item.phase) * item.driftAmpX;
     }
 
-    // 4. Trái tim đỏ bay trôi chậm lên trên và lặp lại vòng đời mượt mà
     for (let i = 0; i < floatingHearts.length; i++) {
       const h = floatingHearts[i];
       h.mesh.position.y += h.riseSpeed * delta;
@@ -919,7 +981,6 @@ async function init3DScene() {
       h.mesh.position.x = h.baseX + Math.sin(elapsed * h.swaySpeed + h.phase) * h.swayAmp;
     }
 
-    // 5. Xoay nhẹ toàn bộ bầu trời sao
     particleSystem.rotation.y = elapsed * 0.018;
 
     renderer.render(scene, camera);
